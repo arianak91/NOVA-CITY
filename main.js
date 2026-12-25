@@ -204,11 +204,13 @@ const foam = new THREE.Mesh(
 scene.add(foam);
 
 // CUADRÍCULA
-const grid = new THREE.GridHelper(70, 35, 0xffffff, 0x668c70);
+const grid = new THREE.GridHelper(72, 36, 0xffffff, 0x668c70);
 grid.position.set(-15, 0.49, -10);
-grid.material.transparent = true;
-grid.material.opacity = 0.08;
-grid.material.depthWrite = false;
+for (const material of Array.isArray(grid.material) ? grid.material : [grid.material]) {
+  material.transparent = true;
+  material.opacity = 0.14;
+  material.depthWrite = false;
+}
 scene.add(grid);
 
 // CONSTRUCTOR DE EDIFICIOS
@@ -299,13 +301,6 @@ function createBuilding(x, z, width, height, depth, color) {
   return building;
 }
 
-// PRIMEROS EDIFICIOS
-createBuilding(-25, -20, 8, 18, 8, 0xb9c8d6);
-createBuilding(-12, -20, 9, 28, 9, 0x879eb8);
-createBuilding(2, -20, 8, 14, 8, 0xe0e6e8);
-createBuilding(-25, -5, 10, 12, 10, 0xd9b98d);
-createBuilding(-10, -5, 8, 22, 8, 0x9bc6d9);
-createBuilding(5, -5, 10, 16, 10, 0xc3d0dc);
 buildingWindows.count = windowCount;
 buildingWindows.instanceMatrix.needsUpdate = true;
 if (buildingWindows.instanceColor) buildingWindows.instanceColor.needsUpdate = true;
@@ -392,24 +387,6 @@ function addVerticalRoad(x, startZ, endZ, width) {
   }
 }
 
-addHorizontalRoad(-31, -49, 18, 5);
-addHorizontalRoad(7, -49, 18, 5);
-addVerticalRoad(-42, -36, 12, 5);
-addVerticalRoad(14, -36, 12, 5);
-
-for (const x of [-42, 14]) {
-  for (const z of [-31, 7]) {
-    for (let step = -4; step <= 4; step += 1) {
-      addMarking(x + step * 0.62, z, 0.38, 4.2);
-    }
-  }
-}
-for (const z of [-31, 7]) {
-  for (const step of [-4, -3, -2, -1, 1, 2, 3, 4]) {
-    addMarking(-42, z + step * 0.62, 4.2, 0.38);
-    addMarking(14, z + step * 0.62, 4.2, 0.38);
-  }
-}
 markingMesh.count = markingCount;
 markingMesh.instanceMatrix.needsUpdate = true;
 
@@ -424,196 +401,6 @@ function addGroundPatch(x, z, width, depth, color, y = 0.52) {
   scene.add(patch);
   return patch;
 }
-
-addGroundPatch(-34.5, -12.5, 9, 15, 0x72a858, 0.55);
-addGroundPatch(-34.5, -12.5, 2, 13, 0xd9c99e, 0.63);
-addGroundPatch(-34.5, -12.5, 7.5, 1.1, 0xd9c99e, 0.63);
-addGroundPatch(-3.2, 1.8, 5, 3.5, 0x70a557, 0.54);
-addGroundPatch(-3.2, 1.8, 4.2, 0.65, 0xd9c99e, 0.62);
-
-const treePositions = [
-  [-37.5, -18], [-31.5, -18], [-37.5, -7], [-31.5, -7],
-  [-37.5, -13.5], [-31.5, -13.5], [-35, -19], [-34, -5.8],
-  [-5, 0.8], [-1, 0.8], [-5, 2.8], [-1, 2.8],
-  [-46, -27], [-38, -34], [-29, -34], [-18, -34], [-6, -34], [6, -34],
-  [-47, -2], [-47, 3], [-46, 11], [-34, 11], [-23, 11], [-12, 11], [0, 11], [10, 11]
-];
-const trunkMesh = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.16, 0.25, 2.8, 7),
-  new THREE.MeshStandardMaterial({ color: 0x74503a, roughness: 1 }),
-  treePositions.length
-);
-const canopyMesh = new THREE.InstancedMesh(
-  new THREE.IcosahedronGeometry(1, 1),
-  new THREE.MeshStandardMaterial({ color: 0x4d873f, roughness: 1 }),
-  treePositions.length
-);
-treePositions.forEach(([x, z], index) => {
-  const height = 2.5 + random() * 1.4;
-  instanceTransform.position.set(x, 0.55 + height / 2, z);
-  instanceTransform.scale.set(0.8, height / 2.8, 0.8);
-  instanceTransform.rotation.set(0, random() * Math.PI, 0);
-  instanceTransform.updateMatrix();
-  trunkMesh.setMatrixAt(index, instanceTransform.matrix);
-
-  const crownScale = 1.05 + random() * 0.38;
-  instanceTransform.position.set(x, 0.55 + height + 0.35, z);
-  instanceTransform.scale.set(crownScale, crownScale * 0.88, crownScale);
-  instanceTransform.updateMatrix();
-  canopyMesh.setMatrixAt(index, instanceTransform.matrix);
-  canopyMesh.setColorAt(index, new THREE.Color().setHSL(0.27 + random() * 0.055, 0.42, 0.32 + random() * 0.1));
-});
-trunkMesh.castShadow = true;
-canopyMesh.castShadow = true;
-trunkMesh.receiveShadow = true;
-scene.add(trunkMesh, canopyMesh);
-
-const shrubPositions = [];
-for (let row = 0; row < 4; row += 1) {
-  for (let column = 0; column < 7; column += 1) {
-    shrubPositions.push([-38.1 + column * 1.1, -20.5 + row * 0.85]);
-  }
-}
-for (let x = -37; x <= 11; x += 8) shrubPositions.push([x, 13.2]);
-const shrubMesh = new THREE.InstancedMesh(
-  new THREE.IcosahedronGeometry(0.5, 1),
-  new THREE.MeshStandardMaterial({ color: 0x5e9846, roughness: 1 }),
-  shrubPositions.length
-);
-shrubPositions.forEach(([x, z], index) => {
-  instanceTransform.position.set(x, 0.9, z);
-  const scale = 0.48 + random() * 0.32;
-  instanceTransform.scale.set(scale, scale * 0.72, scale);
-  instanceTransform.rotation.set(0, random() * Math.PI, 0);
-  instanceTransform.updateMatrix();
-  shrubMesh.setMatrixAt(index, instanceTransform.matrix);
-  shrubMesh.setColorAt(index, new THREE.Color().setHSL(0.25 + random() * 0.08, 0.4, 0.3 + random() * 0.1));
-});
-shrubMesh.castShadow = false;
-scene.add(shrubMesh);
-
-const palmPositions = [-36, -27, -18, -9, 0, 9, 17];
-const palmTrunks = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.2, 0.34, 4.2, 7),
-  new THREE.MeshStandardMaterial({ color: 0x92724e, roughness: 1 }),
-  palmPositions.length
-);
-const palmLeafGeometry = new THREE.BufferGeometry();
-palmLeafGeometry.setAttribute(
-  'position',
-  new THREE.Float32BufferAttribute([
-    0, 0, 0, 0.48, -0.06, 0.14, 1.2, -0.55, 0.08,
-    0, 0, 0, 1.2, -0.55, 0.08, 0.48, -0.06, -0.14,
-    0.48, -0.06, 0.14, 1.2, -0.55, 0.08, 2.25, -0.86, 0.02,
-    0.48, -0.06, 0.14, 2.25, -0.86, 0.02, 1.2, -0.55, 0.08,
-    0.48, -0.06, -0.14, 1.2, -0.55, 0.08, 2.25, -0.86, -0.02,
-    0.48, -0.06, -0.14, 2.25, -0.86, -0.02, 1.2, -0.55, 0.08
-  ], 3)
-);
-palmLeafGeometry.computeVertexNormals();
-const palmLeaves = new THREE.InstancedMesh(
-  palmLeafGeometry,
-  new THREE.MeshStandardMaterial({ color: 0x347b4d, side: THREE.DoubleSide, roughness: 1 }),
-  palmPositions.length * 6
-);
-palmPositions.forEach((x, palmIndex) => {
-  const z = 11.8 + Math.sin(x * 0.17) * 0.45;
-  instanceTransform.position.set(x, 0.55 + 2.1, z);
-  instanceTransform.scale.set(1, 1, 1);
-  instanceTransform.updateMatrix();
-  palmTrunks.setMatrixAt(palmIndex, instanceTransform.matrix);
-
-  for (let leaf = 0; leaf < 6; leaf += 1) {
-    const index = palmIndex * 6 + leaf;
-    instanceTransform.position.set(x, 0.55 + 4.1, z);
-    instanceTransform.rotation.set(0, (leaf / 6) * Math.PI * 2, 0);
-    instanceTransform.scale.set(0.9 + random() * 0.2, 0.9 + random() * 0.2, 0.9 + random() * 0.2);
-    instanceTransform.updateMatrix();
-    palmLeaves.setMatrixAt(index, instanceTransform.matrix);
-    palmLeaves.setColorAt(index, new THREE.Color().setHSL(0.34 + random() * 0.035, 0.42, 0.31 + random() * 0.08));
-  }
-});
-palmTrunks.castShadow = true;
-palmLeaves.castShadow = true;
-scene.add(palmTrunks, palmLeaves);
-
-// ROCAS DE COSTA
-const rockMesh = new THREE.InstancedMesh(
-  new THREE.DodecahedronGeometry(0.5, 0),
-  new THREE.MeshStandardMaterial({ color: 0x858b82, roughness: 1 }),
-  44
-);
-let rockCount = 0;
-for (let x = -49; x <= 20; x += 3.5) {
-  if (random() < 0.4) continue;
-  const z = shoreZ(x) + 0.75 + random() * 1.6;
-  instanceTransform.position.set(x, 0.57, z);
-  instanceTransform.rotation.set(random(), random() * Math.PI, random());
-  const scale = 0.45 + random() * 0.65;
-  instanceTransform.scale.set(scale, scale * 0.6, scale * 0.8);
-  instanceTransform.updateMatrix();
-  rockMesh.setMatrixAt(rockCount, instanceTransform.matrix);
-  rockMesh.setColorAt(rockCount, new THREE.Color().setHSL(0.23, 0.06, 0.42 + random() * 0.16));
-  rockCount += 1;
-}
-rockMesh.count = rockCount;
-rockMesh.castShadow = true;
-scene.add(rockMesh);
-
-// FAROLAS, SEÑALES Y MOBILIARIO URBANO
-const lampPositions = [];
-for (let x = -37; x <= 13; x += 10) lampPositions.push([x, 4.3]);
-for (let z = -27; z <= 3; z += 10) lampPositions.push([-38.1, z]);
-const lampPosts = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6),
-  new THREE.MeshStandardMaterial({ color: 0x35464b, metalness: 0.55, roughness: 0.38 }),
-  lampPositions.length
-);
-const lampHeads = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.95, 0.14, 0.32),
-  new THREE.MeshStandardMaterial({
-    color: 0xffe4a4,
-    emissive: 0xffbd55,
-    emissiveIntensity: 0.75,
-    roughness: 0.35
-  }),
-  lampPositions.length
-);
-lampPositions.forEach(([x, z], index) => {
-  instanceTransform.position.set(x, 0.55 + 2.3, z);
-  instanceTransform.rotation.set(0, 0, 0);
-  instanceTransform.scale.set(1, 1, 1);
-  instanceTransform.updateMatrix();
-  lampPosts.setMatrixAt(index, instanceTransform.matrix);
-  instanceTransform.position.set(x + 0.36, 0.55 + 4.45, z);
-  instanceTransform.updateMatrix();
-  lampHeads.setMatrixAt(index, instanceTransform.matrix);
-});
-lampPosts.castShadow = true;
-scene.add(lampPosts, lampHeads);
-
-const signPositions = [[-39.1, -28.5], [-44.9, 5], [11.1, -28.5], [16.9, 5]];
-const signPosts = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.055, 0.07, 2.1, 6),
-  new THREE.MeshStandardMaterial({ color: 0x59676c, metalness: 0.35, roughness: 0.5 }),
-  signPositions.length
-);
-const signPlates = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.85, 0.85, 0.12),
-  new THREE.MeshStandardMaterial({ color: 0x167e73, roughness: 0.55 }),
-  signPositions.length
-);
-signPositions.forEach(([x, z], index) => {
-  instanceTransform.position.set(x, 0.55 + 1.05, z);
-  instanceTransform.rotation.set(0, 0, 0);
-  instanceTransform.scale.set(1, 1, 1);
-  instanceTransform.updateMatrix();
-  signPosts.setMatrixAt(index, instanceTransform.matrix);
-  instanceTransform.position.set(x, 0.55 + 1.85, z);
-  instanceTransform.updateMatrix();
-  signPlates.setMatrixAt(index, instanceTransform.matrix);
-});
-scene.add(signPosts, signPlates);
 
 function addBench(x, z, rotation = 0) {
   const bench = new THREE.Group();
@@ -642,11 +429,6 @@ function addBench(x, z, rotation = 0) {
   });
   scene.add(bench);
 }
-
-addBench(-35, -18.9, 0);
-addBench(-35, -6.1, Math.PI);
-addBench(-3.2, 3.4, Math.PI / 2);
-addBench(-6, 9.2, 0);
 
 // CÁMARA ISOMÉTRICA GIRATORIA
 let rotation = Math.PI / 4;
