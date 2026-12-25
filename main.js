@@ -16,8 +16,6 @@ const camera = new THREE.PerspectiveCamera(
   500
 );
 
-camera.position.set(35, 35, 35);
-
 // RENDERIZADOR
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -38,7 +36,9 @@ sunlight.position.set(30, 60, 20);
 sunlight.castShadow = true;
 scene.add(sunlight);
 
-scene.add(new THREE.HemisphereLight(0xbceaff, 0x58735c, 2));
+scene.add(
+  new THREE.HemisphereLight(0xbceaff, 0x58735c, 2)
+);
 
 // OCÉANO
 const ocean = new THREE.Mesh(
@@ -79,12 +79,15 @@ const beach = new THREE.Mesh(
 beach.position.set(-15, 0.6, 22);
 scene.add(beach);
 
-// CUADRÍCULA DE CONSTRUCCIÓN
-const grid = new THREE.GridHelper(70, 35, 0xffffff, 0x668c70);
+// CUADRÍCULA
+const grid = new THREE.GridHelper(
+  70, 35, 0xffffff, 0x668c70
+);
+
 grid.position.set(-15, 0.55, -10);
 scene.add(grid);
 
-// PRIMER EDIFICIO
+// CONSTRUCTOR DE EDIFICIOS
 function createBuilding(x, z, width, height, depth, color) {
   const building = new THREE.Mesh(
     new THREE.BoxGeometry(width, height, depth),
@@ -95,14 +98,20 @@ function createBuilding(x, z, width, height, depth, color) {
     })
   );
 
-  building.position.set(x, 0.5 + height / 2, z);
+  building.position.set(
+    x,
+    0.5 + height / 2,
+    z
+  );
+
   building.castShadow = true;
   building.receiveShadow = true;
-  scene.add(building);
 
+  scene.add(building);
   return building;
 }
 
+// PRIMEROS EDIFICIOS
 createBuilding(-25, -20, 8, 18, 8, 0xb9c8d6);
 createBuilding(-12, -20, 9, 28, 9, 0x879eb8);
 createBuilding(2, -20, 8, 14, 8, 0xe0e6e8);
@@ -110,7 +119,7 @@ createBuilding(-25, -5, 10, 12, 10, 0xd9b98d);
 createBuilding(-10, -5, 8, 22, 8, 0x9bc6d9);
 createBuilding(5, -5, 10, 16, 10, 0xc3d0dc);
 
-// CONTROLES DE CÁMARA
+// CÁMARA ISOMÉTRICA GIRATORIA
 let rotation = Math.PI / 4;
 let distance = 65;
 let dragging = false;
@@ -125,28 +134,39 @@ function updateCamera() {
 
 updateCamera();
 
+// CONTROL TÁCTIL Y RATÓN
 renderer.domElement.addEventListener('pointerdown', (event) => {
   dragging = true;
   previousX = event.clientX;
+
+  renderer.domElement.setPointerCapture(event.pointerId);
 });
 
-window.addEventListener('pointerup', () => {
+renderer.domElement.addEventListener('pointerup', () => {
   dragging = false;
 });
 
-window.addEventListener('pointermove', (event) => {
+renderer.domElement.addEventListener('pointercancel', () => {
+  dragging = false;
+});
+
+renderer.domElement.addEventListener('pointermove', (event) => {
   if (!dragging) return;
+
   rotation += (event.clientX - previousX) * 0.01;
   previousX = event.clientX;
+
   updateCamera();
 });
 
+// ZOOM
 renderer.domElement.addEventListener('wheel', (event) => {
   distance = THREE.MathUtils.clamp(
     distance + event.deltaY * 0.05,
     30,
     110
   );
+
   updateCamera();
 });
 
@@ -154,10 +174,12 @@ renderer.domElement.addEventListener('wheel', (event) => {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 });
 
-// CICLO DEL JUEGO
+// ANIMACIÓN
 function animate() {
   requestAnimationFrame(animate);
   renderer.render(scene, camera);
@@ -165,4 +187,15 @@ function animate() {
 
 animate();
 
-console.log('NOVA CITY: mundo 3D iniciado');
+// OCULTAR PANTALLA DE CARGA
+const loading = document.getElementById('loading');
+
+if (loading) {
+  loading.style.opacity = '0';
+
+  setTimeout(() => {
+    loading.remove();
+  }, 800);
+}
+
+console.log('NOVA CITY: mundo 3D iniciado correctamente');
