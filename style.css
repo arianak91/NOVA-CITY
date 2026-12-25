@@ -32,6 +32,7 @@ body {
   position: fixed;
   inset: 0;
   isolation: isolate;
+  touch-action: none;
 }
 
 #game canvas {
@@ -223,6 +224,7 @@ body {
   padding: 10px 7px;
   border-radius: 14px;
   transform: translateY(-50%);
+  touch-action: manipulation;
 }
 
 .panel-title {

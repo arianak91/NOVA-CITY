@@ -6,14 +6,14 @@ const isMobile = window.matchMedia('(max-width: 700px), (pointer: coarse)').matc
 // ESCENA 3D
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xa8d9eb);
-scene.fog = new THREE.Fog(0xa8d9eb, 90, 210);
+scene.fog = new THREE.Fog(0xa8d9eb, 320, 900);
 
 // CÁMARA
 const camera = new THREE.PerspectiveCamera(
   45,
   window.innerWidth / window.innerHeight,
   0.1,
-  500
+  1200
 );
 
 // RENDERIZADOR
@@ -34,18 +34,18 @@ game.appendChild(renderer.domElement);
 
 // ILUMINACIÓN
 const sunlight = new THREE.DirectionalLight(0xfff1d5, 2.7);
-sunlight.position.set(30, 60, 20);
+sunlight.position.set(30, 110, 15);
 sunlight.castShadow = true;
 sunlight.shadow.mapSize.set(isMobile ? 1024 : 1536, isMobile ? 1024 : 1536);
-sunlight.shadow.camera.left = -58;
-sunlight.shadow.camera.right = 58;
-sunlight.shadow.camera.top = 58;
-sunlight.shadow.camera.bottom = -58;
+sunlight.shadow.camera.left = -175;
+sunlight.shadow.camera.right = 175;
+sunlight.shadow.camera.top = 110;
+sunlight.shadow.camera.bottom = -110;
 sunlight.shadow.camera.near = 1;
-sunlight.shadow.camera.far = 150;
+sunlight.shadow.camera.far = 280;
 sunlight.shadow.bias = -0.0002;
 sunlight.shadow.normalBias = 0.025;
-sunlight.target.position.set(-15, 0, -8);
+sunlight.target.position.set(0, 0, -45);
 scene.add(sunlight, sunlight.target);
 scene.add(new THREE.HemisphereLight(0xc7edff, 0x687654, 1.8));
 
@@ -81,10 +81,10 @@ function makeTexture(baseColor, speckleColor, speckleCount, size = 256) {
   return texture;
 }
 
-const grassTexture = makeTexture('#648f4e', '#d3dc91', 1800);
-grassTexture.repeat.set(16, 12);
-const sandTexture = makeTexture('#d4bb83', '#fff0c3', 1300);
-sandTexture.repeat.set(15, 3);
+const grassTexture = makeTexture('#ffffff', '#d3dc91', 5000, 512);
+grassTexture.repeat.set(42, 24);
+const sandTexture = makeTexture('#fff6df', '#fff0c3', 2600, 512);
+sandTexture.repeat.set(54, 4);
 const asphaltTexture = makeTexture('#424b51', '#b2b4ad', 1900);
 asphaltTexture.repeat.set(12, 1);
 const sidewalkTexture = makeTexture('#b7b8ae', '#f1ebd6', 900);
@@ -100,10 +100,10 @@ const oceanMaterial = new THREE.ShaderMaterial({
     varying float vWave;
     void main() {
       vec3 displaced = position;
-      float waveA = sin(position.x * 0.11 + uTime * 0.7);
-      float waveB = cos(position.y * 0.14 - uTime * 0.52);
-      float waveC = sin((position.x + position.y) * 0.07 + uTime * 0.35);
-      vWave = waveA * 0.045 + waveB * 0.035 + waveC * 0.025;
+      float waveA = sin(position.x * 0.075 + uTime * 0.7);
+      float waveB = cos(position.y * 0.095 - uTime * 0.52);
+      float waveC = sin((position.x + position.y) * 0.045 + uTime * 0.35);
+      vWave = waveA * 0.11 + waveB * 0.075 + waveC * 0.05;
       displaced.z += vWave;
       vec4 worldPosition = modelMatrix * vec4(displaced, 1.0);
       vWorldPosition = worldPosition.xyz;
@@ -115,97 +115,231 @@ const oceanMaterial = new THREE.ShaderMaterial({
     varying vec3 vWorldPosition;
     varying float vWave;
     void main() {
-      float colorVariation = sin(vWorldPosition.x * 0.045 + uTime * 0.23)
-        * cos(vWorldPosition.z * 0.052 - uTime * 0.18);
-      float shallow = smoothstep(0.48, 0.9, colorVariation + vWave * 3.0);
-      vec3 deepBlue = vec3(0.018, 0.24, 0.39);
-      vec3 brightBlue = vec3(0.035, 0.52, 0.67);
-      vec3 color = mix(deepBlue, brightBlue, shallow * 0.75 + 0.12);
-      float ripple = sin(vWorldPosition.x * 0.34 + vWorldPosition.z * 0.21 + uTime * 1.1);
-      float glint = smoothstep(0.91, 0.99, ripple + vWave * 0.6) * 0.18;
-      color += vec3(0.32, 0.72, 0.78) * glint;
+      float colorVariation = sin(vWorldPosition.x * 0.018 + uTime * 0.16)
+        * cos(vWorldPosition.z * 0.025 - uTime * 0.12);
+      float shallow = smoothstep(-0.25, 0.65, colorVariation + vWave * 1.7);
+      vec3 deepBlue = vec3(0.012, 0.15, 0.3);
+      vec3 brightBlue = vec3(0.025, 0.39, 0.56);
+      vec3 color = mix(deepBlue, brightBlue, shallow * 0.72 + 0.12);
+      float ripple = sin(vWorldPosition.x * 0.23 + vWorldPosition.z * 0.16 + uTime * 1.1);
+      float glint = smoothstep(0.88, 0.99, ripple + vWave * 0.8) * 0.2;
+      color += vec3(0.42, 0.78, 0.82) * glint;
       gl_FragColor = vec4(color, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }
   `
 });
-const ocean = new THREE.Mesh(new THREE.PlaneGeometry(250, 250, 128, 128), oceanMaterial);
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1000, 900, 160, 144), oceanMaterial);
 ocean.rotation.x = -Math.PI / 2;
 ocean.position.y = -0.3;
 scene.add(ocean);
 
-// TERRENO COSTERO
+// TERRENO COSTERO AMPLIO CON ZONAS DE CONSTRUCCIÓN PLANAS
+const worldBounds = {
+  minX: -150,
+  maxX: 150,
+  minZ: -115,
+  maxZ: 45
+};
+const shorelineZ = (x) => 29
+  + Math.sin(x * 0.025) * 6
+  + Math.sin(x * 0.071 + 0.4) * 2.1
+  + Math.cos(x * 0.15) * 0.8;
+const shoreZ = shorelineZ;
+
 function makeShorelineShape(innerOffset, outerOffset) {
   const shape = new THREE.Shape();
-  const startX = -51;
-  const endX = 21;
-  const steps = 48;
-  const shorelineZ = (x) => 14.1 + Math.sin((x + 11) * 0.17) * 0.85 + Math.cos(x * 0.31) * 0.35;
+  const steps = 360;
 
-  shape.moveTo(startX, 39);
-  shape.lineTo(endX, 39);
-  shape.lineTo(endX, -(shorelineZ(endX) + outerOffset));
+  shape.moveTo(worldBounds.minX, -worldBounds.minZ);
+  shape.lineTo(worldBounds.maxX, -worldBounds.minZ);
+  shape.lineTo(worldBounds.maxX, -(shoreZ(worldBounds.maxX) + outerOffset));
   for (let i = steps; i >= 0; i -= 1) {
-    const x = startX + ((endX - startX) * i) / steps;
-    shape.lineTo(x, -(shorelineZ(x) + (i === steps ? outerOffset : innerOffset)));
+    const x = worldBounds.minX + ((worldBounds.maxX - worldBounds.minX) * i) / steps;
+    const offset = i === steps ? outerOffset : innerOffset;
+    shape.lineTo(x, -(shoreZ(x) + offset));
   }
   shape.closePath();
   return shape;
 }
 
+const smoothStep = (value) => {
+  const t = THREE.MathUtils.clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+function terrainHeight(x, z) {
+  const coast = shorelineZ(x);
+  const edgeFactor = Math.max(
+    smoothStep((Math.abs(x) - 92) / 58),
+    smoothStep((-z - 85) / 40),
+    smoothStep((z - coast + 28) / 28)
+  );
+  const broadVariation = Math.sin(x * 0.038 + z * 0.027) * 0.35
+    + Math.cos(x * 0.022 - z * 0.052) * 0.29
+    + Math.sin((x + z) * 0.083) * 0.16;
+  const lowHills = 1.25 * Math.exp(-(((x + 112) / 30) ** 2 + ((z + 96) / 24) ** 2))
+    + 1.45 * Math.exp(-(((x - 118) / 34) ** 2 + ((z + 78) / 28) ** 2));
+  return 0.52 + broadVariation * (0.12 + edgeFactor * 0.72) + lowHills * edgeFactor;
+}
+
+function createLandGeometry() {
+  const xSegments = 360;
+  const zSegments = 180;
+  const columns = xSegments + 1;
+  const positions = [];
+  const colors = [];
+  const uvs = [];
+  const indices = [];
+  const vertexColor = new THREE.Color();
+
+  for (let zIndex = 0; zIndex <= zSegments; zIndex += 1) {
+    const z = THREE.MathUtils.lerp(worldBounds.minZ, worldBounds.maxZ, zIndex / zSegments);
+    for (let xIndex = 0; xIndex <= xSegments; xIndex += 1) {
+      const x = THREE.MathUtils.lerp(worldBounds.minX, worldBounds.maxX, xIndex / xSegments);
+      const height = terrainHeight(x, z);
+      const variation = Math.sin(x * 0.19 + z * 0.13) * 0.04
+        + Math.cos(x * 0.09 - z * 0.17) * 0.035;
+      positions.push(x, height, z);
+      vertexColor.setHSL(0.275 + variation * 0.08, 0.31, 0.42 + variation);
+      colors.push(vertexColor.r, vertexColor.g, vertexColor.b);
+      uvs.push(xIndex / xSegments, zIndex / zSegments);
+    }
+  }
+
+  for (let zIndex = 0; zIndex < zSegments; zIndex += 1) {
+    const z = THREE.MathUtils.lerp(worldBounds.minZ, worldBounds.maxZ, (zIndex + 0.5) / zSegments);
+    for (let xIndex = 0; xIndex < xSegments; xIndex += 1) {
+      const x = THREE.MathUtils.lerp(worldBounds.minX, worldBounds.maxX, (xIndex + 0.5) / xSegments);
+      const coast = shorelineZ(x);
+      if (z > coast) continue;
+
+      const topLeft = zIndex * columns + xIndex;
+      const topRight = topLeft + 1;
+      const bottomLeft = topLeft + columns;
+      const bottomRight = bottomLeft + 1;
+      indices.push(topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 const land = new THREE.Mesh(
-  new THREE.ShapeGeometry(makeShorelineShape(0, 0), 2),
+  createLandGeometry(),
   new THREE.MeshStandardMaterial({
-    color: 0xc2d8a0,
     map: grassTexture,
+    vertexColors: true,
     roughness: 1
   })
 );
-land.rotation.x = -Math.PI / 2;
-land.position.y = 0.46;
 land.receiveShadow = true;
 scene.add(land);
 
-const shoreZ = (x) => 14.1 + Math.sin((x + 11) * 0.17) * 0.85 + Math.cos(x * 0.31) * 0.35;
-const beachShape = new THREE.Shape();
-beachShape.moveTo(-51, -shoreZ(-51) + 0.2);
-for (let i = 1; i <= 48; i += 1) {
-  const x = -51 + (72 * i) / 48;
-  beachShape.lineTo(x, -shoreZ(x) + 0.2);
+function createBeachGeometry() {
+  const xSegments = 360;
+  const widthSegments = 10;
+  const columns = xSegments + 1;
+  const positions = [];
+  const colors = [];
+  const uvs = [];
+  const indices = [];
+  const innerSand = new THREE.Color(0xd6c18e);
+  const wetSand = new THREE.Color(0x9f9879);
+  const vertexColor = new THREE.Color();
+
+  for (let widthIndex = 0; widthIndex <= widthSegments; widthIndex += 1) {
+    const t = widthIndex / widthSegments;
+    for (let xIndex = 0; xIndex <= xSegments; xIndex += 1) {
+      const x = THREE.MathUtils.lerp(worldBounds.minX, worldBounds.maxX, xIndex / xSegments);
+      const coast = shorelineZ(x);
+      const z = coast - 0.6 + t * 13;
+      const landHeight = terrainHeight(x, coast - 0.6);
+      const dune = Math.sin(x * 0.12) * 0.045 * Math.sin(t * Math.PI);
+      const y = THREE.MathUtils.lerp(landHeight, -0.17, t) + dune;
+      positions.push(x, y, z);
+      vertexColor.copy(innerSand).lerp(wetSand, t * 0.65);
+      colors.push(vertexColor.r, vertexColor.g, vertexColor.b);
+      uvs.push(xIndex / xSegments, t);
+    }
+  }
+
+  for (let widthIndex = 0; widthIndex < widthSegments; widthIndex += 1) {
+    for (let xIndex = 0; xIndex < xSegments; xIndex += 1) {
+      const nearLeft = widthIndex * columns + xIndex;
+      const nearRight = nearLeft + 1;
+      const farLeft = nearLeft + columns;
+      const farRight = farLeft + 1;
+      indices.push(nearLeft, farLeft, nearRight, nearRight, farLeft, farRight);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
-for (let i = 48; i >= 0; i -= 1) {
-  const x = -51 + (72 * i) / 48;
-  beachShape.lineTo(x, -(shoreZ(x) + 8.2));
-}
-beachShape.closePath();
+
 const beach = new THREE.Mesh(
-  new THREE.ShapeGeometry(beachShape, 2),
+  createBeachGeometry(),
   new THREE.MeshStandardMaterial({
-    color: 0xffe7ad,
     map: sandTexture,
-    roughness: 1
+    vertexColors: true,
+    roughness: 0.95
   })
 );
-beach.rotation.x = -Math.PI / 2;
-beach.position.y = 0.49;
 beach.receiveShadow = true;
 scene.add(beach);
 
 const shorelinePoints = [];
-for (let i = 0; i <= 48; i += 1) {
-  const x = -51 + (72 * i) / 48;
-  shorelinePoints.push(new THREE.Vector3(x, 0.515, shoreZ(x) + 0.32));
+for (let i = 0; i <= 360; i += 1) {
+  const x = THREE.MathUtils.lerp(worldBounds.minX, worldBounds.maxX, i / 360);
+  shorelinePoints.push(new THREE.Vector3(x, -0.1, shorelineZ(x) + 12.3));
 }
 const foam = new THREE.Mesh(
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(shorelinePoints), 96, 0.12, 5, false),
-  new THREE.MeshStandardMaterial({ color: 0xe4f6e9, roughness: 0.65 })
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(shorelinePoints), 720, 0.13, 5, false),
+  new THREE.MeshStandardMaterial({ color: 0xd8f1e8, roughness: 0.55 })
 );
+foam.castShadow = false;
 scene.add(foam);
 
+const coastalRocks = new THREE.InstancedMesh(
+  new THREE.DodecahedronGeometry(1, 0),
+  new THREE.MeshStandardMaterial({ color: 0x99958a, roughness: 0.94 }),
+  110
+);
+const rockTransform = new THREE.Object3D();
+for (let i = 0; i < coastalRocks.count; i += 1) {
+  const x = THREE.MathUtils.lerp(worldBounds.minX + 4, worldBounds.maxX - 4, (i + random()) / coastalRocks.count);
+  const coast = shorelineZ(x);
+  const beachOffset = 1 + random() * 9;
+  const scale = 0.45 + random() * 1.45;
+  const beachHeight = THREE.MathUtils.lerp(terrainHeight(x, coast - 0.6), -0.17, beachOffset / 13);
+  rockTransform.position.set(x, beachHeight + scale * 0.38, coast + beachOffset);
+  rockTransform.rotation.set(random() * 0.45, random() * Math.PI, random() * 0.45);
+  rockTransform.scale.set(scale * (0.8 + random() * 0.8), scale * 0.55, scale * (0.75 + random() * 0.65));
+  rockTransform.updateMatrix();
+  coastalRocks.setMatrixAt(i, rockTransform.matrix);
+  coastalRocks.setColorAt(i, new THREE.Color().setHSL(0.1, 0.09, 0.46 + random() * 0.2));
+}
+coastalRocks.castShadow = false;
+coastalRocks.receiveShadow = false;
+scene.add(coastalRocks);
+
 // CUADRÍCULA
-const grid = new THREE.GridHelper(72, 36, 0xffffff, 0x668c70);
-grid.position.set(-15, 0.49, -10);
+const grid = new THREE.GridHelper(250, 100, 0xffffff, 0x668c70);
+grid.scale.z = 0.44;
+grid.position.set(0, 0.54, -60);
 for (const material of Array.isArray(grid.material) ? grid.material : [grid.material]) {
   material.transparent = true;
   material.opacity = 0.14;
@@ -432,19 +566,20 @@ function addBench(x, z, rotation = 0) {
 
 // CÁMARA LIBRE Y CONTROLES MULTITÁCTILES
 const cameraLimits = {
-  minDistance: 25,
-  maxDistance: 110,
-  minElevation: 0.24,
-  maxElevation: 1.34,
-  minX: -65,
-  maxX: 35,
-  minZ: -58,
-  maxZ: 48
+  minDistance: 30,
+  maxDistance: 250,
+  minElevation: 0.22,
+  maxElevation: 1.42,
+  minX: -170,
+  maxX: 170,
+  minZ: -155,
+  maxZ: 75
 };
-const cameraTarget = new THREE.Vector3(0, 0, 0);
+const initialTarget = new THREE.Vector3(0, 0, -42);
+const cameraTarget = initialTarget.clone();
 const initialAzimuth = Math.PI / 4;
-const initialElevation = 0.62;
-const initialDistance = 65;
+const initialElevation = 0.6;
+const initialDistance = 170;
 let azimuth = initialAzimuth;
 let desiredAzimuth = azimuth;
 let elevation = initialElevation;
@@ -508,6 +643,7 @@ function normalizeAngle(angle) {
 
 function handlePointerDown(event) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (activePointers.size >= 2) return;
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   renderer.domElement.setPointerCapture(event.pointerId);
   previousGesture = getGestureState();
@@ -590,7 +726,7 @@ renderer.domElement.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 document.getElementById('center-camera')?.addEventListener('click', () => {
-  cameraTarget.set(0, 0, 0);
+  cameraTarget.copy(initialTarget);
   azimuth = initialAzimuth;
   desiredAzimuth = initialAzimuth;
   elevation = initialElevation;
@@ -658,7 +794,7 @@ function animate() {
   if (activePointers.size === 0) {
     panCamera(panVelocityX * delta, panVelocityY * delta);
     azimuth += azimuthVelocity * delta;
-    desiredAzimuth = azimuth;
+    if (Math.abs(azimuthVelocity) > 0.0001) desiredAzimuth = azimuth;
     elevation = THREE.MathUtils.clamp(
       elevation + elevationVelocity * delta,
       cameraLimits.minElevation,
