@@ -430,61 +430,253 @@ function addBench(x, z, rotation = 0) {
   scene.add(bench);
 }
 
-// CÁMARA ISOMÉTRICA GIRATORIA
-let rotation = Math.PI / 4;
-let distance = 65;
-let dragging = false;
-let previousX = 0;
+// CÁMARA LIBRE Y CONTROLES MULTITÁCTILES
+const cameraLimits = {
+  minDistance: 25,
+  maxDistance: 110,
+  minElevation: 0.24,
+  maxElevation: 1.34,
+  minX: -65,
+  maxX: 35,
+  minZ: -58,
+  maxZ: 48
+};
+const cameraTarget = new THREE.Vector3(0, 0, 0);
+const initialAzimuth = Math.PI / 4;
+const initialElevation = 0.62;
+const initialDistance = 65;
+let azimuth = initialAzimuth;
+let desiredAzimuth = azimuth;
+let elevation = initialElevation;
+let distance = initialDistance;
+let panVelocityX = 0;
+let panVelocityY = 0;
+let azimuthVelocity = 0;
+let elevationVelocity = 0;
+let zoomVelocity = 0;
+const activePointers = new Map();
+let previousGesture = null;
+let previousFrameTime = performance.now();
 
 function updateCamera() {
-  camera.position.x = Math.sin(rotation) * distance;
-  camera.position.z = Math.cos(rotation) * distance;
-  camera.position.y = distance * 0.65;
-  camera.lookAt(0, 0, 0);
+  const horizontalDistance = Math.cos(elevation) * distance;
+  camera.position.set(
+    cameraTarget.x + Math.sin(azimuth) * horizontalDistance,
+    cameraTarget.y + Math.sin(elevation) * distance,
+    cameraTarget.z + Math.cos(azimuth) * horizontalDistance
+  );
+  camera.lookAt(cameraTarget);
 }
 
-updateCamera();
+function clampCameraTarget() {
+  cameraTarget.x = THREE.MathUtils.clamp(cameraTarget.x, cameraLimits.minX, cameraLimits.maxX);
+  cameraTarget.z = THREE.MathUtils.clamp(cameraTarget.z, cameraLimits.minZ, cameraLimits.maxZ);
+}
 
-// CONTROL TÁCTIL Y RATÓN
-renderer.domElement.addEventListener('pointerdown', (event) => {
-  dragging = true;
-  previousX = event.clientX;
+function panCamera(deltaX, deltaY) {
+  const height = Math.max(game.clientHeight, 1);
+  const worldPerPixel = (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / height;
+  cameraTarget.x += -Math.cos(azimuth) * deltaX * worldPerPixel
+    + Math.sin(azimuth) * deltaY * worldPerPixel;
+  cameraTarget.z += Math.sin(azimuth) * deltaX * worldPerPixel
+    + Math.cos(azimuth) * deltaY * worldPerPixel;
+  clampCameraTarget();
+}
+
+function getGestureState() {
+  const pointers = [...activePointers.values()];
+  if (pointers.length === 0) return null;
+  if (pointers.length === 1) {
+    return { count: 1, x: pointers[0].x, y: pointers[0].y };
+  }
+
+  const [first, second] = pointers;
+  const deltaX = second.x - first.x;
+  const deltaY = second.y - first.y;
+  return {
+    count: pointers.length,
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+    distance: Math.hypot(deltaX, deltaY),
+    angle: Math.atan2(deltaY, deltaX)
+  };
+}
+
+function normalizeAngle(angle) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+function handlePointerDown(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   renderer.domElement.setPointerCapture(event.pointerId);
-});
+  previousGesture = getGestureState();
+  panVelocityX = 0;
+  panVelocityY = 0;
+  azimuthVelocity = 0;
+  desiredAzimuth = azimuth;
+  elevationVelocity = 0;
+  zoomVelocity = 0;
+}
 
-renderer.domElement.addEventListener('pointerup', () => {
-  dragging = false;
-});
+function handlePointerMove(event) {
+  if (!activePointers.has(event.pointerId)) return;
+  activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  const current = getGestureState();
+  if (!previousGesture || !current || previousGesture.count !== current.count) {
+    previousGesture = current;
+    return;
+  }
 
-renderer.domElement.addEventListener('pointercancel', () => {
-  dragging = false;
-});
+  const deltaX = current.x - previousGesture.x;
+  const deltaY = current.y - previousGesture.y;
+  const elapsed = Math.max(event.timeStamp - (previousGesture.timeStamp || event.timeStamp - 16), 8);
+  const seconds = Math.min(elapsed, 50) / 1000;
 
-renderer.domElement.addEventListener('pointermove', (event) => {
-  if (!dragging) return;
-  rotation += (event.clientX - previousX) * 0.01;
-  previousX = event.clientX;
-  updateCamera();
-});
+  if (current.count === 1) {
+    panCamera(deltaX, deltaY);
+    panVelocityX = deltaX / seconds;
+    panVelocityY = deltaY / seconds;
+  } else {
+    panCamera(deltaX, 0);
+    panVelocityX = deltaX / seconds;
+    panVelocityY = 0;
+    elevationVelocity = -deltaY * 0.004 / seconds;
+    elevation = THREE.MathUtils.clamp(
+      elevation - deltaY * 0.004,
+      cameraLimits.minElevation,
+      cameraLimits.maxElevation
+    );
 
-// ZOOM
+    if (previousGesture.distance > 0 && current.distance > 0) {
+      const zoomFactor = previousGesture.distance / current.distance;
+      distance = THREE.MathUtils.clamp(
+        distance * zoomFactor,
+        cameraLimits.minDistance,
+        cameraLimits.maxDistance
+      );
+      zoomVelocity = (distance - (distance / zoomFactor)) / seconds;
+    }
+
+    if (Number.isFinite(previousGesture.angle) && Number.isFinite(current.angle)) {
+      const turn = normalizeAngle(current.angle - previousGesture.angle);
+      azimuth -= turn;
+      desiredAzimuth = azimuth;
+      azimuthVelocity = -turn / seconds;
+    }
+  }
+
+  previousGesture = { ...current, timeStamp: event.timeStamp };
+}
+
+function handlePointerEnd(event) {
+  activePointers.delete(event.pointerId);
+  previousGesture = getGestureState();
+}
+
+renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+renderer.domElement.addEventListener('pointermove', handlePointerMove);
+renderer.domElement.addEventListener('pointerup', handlePointerEnd);
+renderer.domElement.addEventListener('pointercancel', handlePointerEnd);
+renderer.domElement.addEventListener('lostpointercapture', handlePointerEnd);
+
 renderer.domElement.addEventListener('wheel', (event) => {
-  distance = THREE.MathUtils.clamp(distance + event.deltaY * 0.05, 30, 110);
-  updateCamera();
-}, { passive: true });
+  event.preventDefault();
+  distance = THREE.MathUtils.clamp(
+    distance + event.deltaY * 0.05,
+    cameraLimits.minDistance,
+    cameraLimits.maxDistance
+  );
+}, { passive: false });
 
-// AJUSTE DE PANTALLA
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
+document.getElementById('center-camera')?.addEventListener('click', () => {
+  cameraTarget.set(0, 0, 0);
+  azimuth = initialAzimuth;
+  desiredAzimuth = initialAzimuth;
+  elevation = initialElevation;
+  distance = initialDistance;
+  panVelocityX = 0;
+  panVelocityY = 0;
+  azimuthVelocity = 0;
+  elevationVelocity = 0;
+  zoomVelocity = 0;
 });
+
+document.getElementById('rotate-left')?.addEventListener('click', () => {
+  azimuthVelocity = 0;
+  desiredAzimuth += Math.PI / 4;
+});
+
+document.getElementById('rotate-right')?.addEventListener('click', () => {
+  azimuthVelocity = 0;
+  desiredAzimuth -= Math.PI / 4;
+});
+
+async function requestLandscape() {
+  const orientation = screen.orientation;
+  if (orientation && typeof orientation.lock === 'function') {
+    try {
+      await orientation.lock('landscape');
+    } catch {
+      // Safari and browsers outside fullscreen can reject orientation locking.
+    }
+  }
+}
+
+document.getElementById('landscape-button')?.addEventListener('click', requestLandscape);
+document.getElementById('orientation-notice-button')?.addEventListener('click', requestLandscape);
+
+function updateViewport() {
+  const width = Math.max(game.clientWidth, 1);
+  const height = Math.max(game.clientHeight, 1);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
+}
+
+if (typeof ResizeObserver === 'function') {
+  const resizeObserver = new ResizeObserver(updateViewport);
+  resizeObserver.observe(game);
+}
+window.addEventListener('resize', updateViewport);
+window.addEventListener('orientationchange', updateViewport);
+window.visualViewport?.addEventListener('resize', updateViewport);
+updateViewport();
+updateCamera();
 
 // ANIMACIÓN
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
+  const now = performance.now();
+  const delta = Math.min((now - previousFrameTime) / 1000, 0.05);
+  previousFrameTime = now;
+
+  const rotationDifference = normalizeAngle(desiredAzimuth - azimuth);
+  azimuth += rotationDifference * (1 - Math.exp(-8 * delta));
+  if (activePointers.size === 0) {
+    panCamera(panVelocityX * delta, panVelocityY * delta);
+    azimuth += azimuthVelocity * delta;
+    desiredAzimuth = azimuth;
+    elevation = THREE.MathUtils.clamp(
+      elevation + elevationVelocity * delta,
+      cameraLimits.minElevation,
+      cameraLimits.maxElevation
+    );
+    distance = THREE.MathUtils.clamp(
+      distance + zoomVelocity * delta,
+      cameraLimits.minDistance,
+      cameraLimits.maxDistance
+    );
+    const damping = Math.exp(-5 * delta);
+    panVelocityX *= damping;
+    panVelocityY *= damping;
+    azimuthVelocity *= damping;
+    elevationVelocity *= damping;
+    zoomVelocity *= damping;
+  }
+  updateCamera();
   oceanMaterial.uniforms.uTime.value = clock.elapsedTime;
   renderer.render(scene, camera);
 }

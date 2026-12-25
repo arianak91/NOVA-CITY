@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#071522">
 
   <title>NOVA CITY</title>
@@ -22,19 +22,44 @@
     </div>
 
     <div class="top-bar">
-      <div class="logo">NOVA CITY</div>
+      <div class="logo">NOVA CITY <span>SIMULADOR URBANO</span></div>
 
       <div class="stats">
-        <div class="stat">💰 10,000</div>
-        <div class="stat">👥 120</div>
+        <div class="stat"><span>CRÉDITOS</span><strong>◈ 10,000</strong></div>
+        <div class="stat"><span>POBLACIÓN</span><strong>♙ 120</strong></div>
+        <div class="stat"><span>NIVEL</span><strong>01</strong></div>
+        <div class="stat experience"><span>EXPERIENCIA</span><strong>0 / 500</strong><i><b></b></i></div>
       </div>
     </div>
 
     <div class="bottom-menu">
-      <button class="menu-button">🏠<br>Construir</button>
-      <button class="menu-button">🛣️<br>Carreteras</button>
-      <button class="menu-button">🏪<br>Comercio</button>
-      <button class="menu-button">🌍<br>Global</button>
+      <button class="menu-button" type="button"><span>⌂</span>Construir</button>
+      <button class="menu-button" type="button"><span>╱</span>Carreteras</button>
+      <button class="menu-button" type="button"><span>▦</span>Comercio</button>
+      <button class="menu-button" type="button"><span>◎</span>Global</button>
+    </div>
+
+    <aside class="camera-panel" aria-label="Controles de cámara">
+      <div class="panel-title">CÁMARA <span>LIBRE</span></div>
+      <button class="camera-button" id="center-camera" type="button" aria-label="Centrar cámara">
+        <span>⌖</span><small>Centrar</small>
+      </button>
+      <div class="rotate-controls">
+        <button class="camera-button" id="rotate-left" type="button" aria-label="Girar a la izquierda">↶</button>
+        <button class="camera-button" id="rotate-right" type="button" aria-label="Girar a la derecha">↷</button>
+      </div>
+      <button class="camera-button orientation-button" id="landscape-button" type="button">
+        <span>▱</span><small>Pantalla horizontal</small>
+      </button>
+    </aside>
+
+    <div class="orientation-notice" id="orientation-notice" role="status" aria-live="polite">
+      <div class="orientation-card">
+        <div class="orientation-icon">▱</div>
+        <strong>Gira tu dispositivo</strong>
+        <span>NOVA CITY se disfruta en horizontal</span>
+        <button id="orientation-notice-button" type="button">Usar pantalla horizontal</button>
+      </div>
     </div>
 
   </div>
