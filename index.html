@@ -1,70 +1,142 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#071522">
-
-  <title>NOVA CITY</title>
-
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Píxel Garaje - Simulador de estudio</title>
+<style>
+:root{--bg:#f4ecdc;--card:#fffaf0;--ink:#23303a;--muted:#6d7479;--accent:#0f766e;--hot:#c2410c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:12px;max-width:760px;margin:auto}
+h1{font-size:1.4rem}h2{font-size:1.05rem;margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.stats div,.card{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
+.stats div{padding:6px;text-align:center;font-size:.75rem}.stats b{display:block;font-size:1.05rem}
+nav{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
+button{font:inherit;font-weight:700;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
+button.on,button.main{background:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.card{padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-bottom:10px}
+.grid button span{display:block;font-size:1.8rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:.85rem}.hot{color:var(--hot);font-weight:700}
+.bar{height:14px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--accent)}
+input{font:inherit;width:100%;padding:8px;border:2px solid var(--ink);border-radius:8px;margin-bottom:10px}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;display:none;width:90%;max-width:420px;text-align:center}
+</style>
 </head>
-
 <body>
+<h1>🕹️ Píxel Garaje</h1>
+<div class="stats" id="stats"></div>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div id="msg" role="status"></div>
+<script>
+const GENEROS={"Plataformas":"🧗","Terror":"👻","Carreras":"🏎️","Cocina":"🍳","Pesca":"🎣","Granja":"🚜","Puzle":"🧩","Aventura":"🗺️"};
+const TEMAS=["Espacio","Escuela","Piratas","Dinosaurios","Robots","Magia"];
+const EQUIPO=[["Ana","Programadora",1500,"Desarrollo más rápido"],["Leo","Artista",3000,"+10 de calidad"],["Mía","Publicista",5000,"+50% de jugadores"]];
+const NIVELES=[["Garaje",0,2],["Oficina",10000,4],["Torre",60000,8]];
+const nuevo=()=>({dinero:1000,fans:0,subs:0,nivel:0,equipo:[],juegos:[],proyecto:null,gen:"Plataformas",tema:"Espacio",tendencia:"Terror",reloj:120,video:0,id:1});
+let S=nuevo(),tab="crear";
+try{S=Object.assign(S,JSON.parse(localStorage.getItem("pixelGaraje")))}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":Math.floor(n);
+const tiene=n=>S.equipo.includes(n);
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tm;function aviso(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(tm);tm=setTimeout(()=>$("msg").style.display="none",2800)}
+function pagar(c){if(S.dinero<c){aviso("No te alcanza el dinero");return false}S.dinero-=c;return true}
+const vivos=()=>S.juegos.filter(j=>j.jugadores>=1).length;
 
-  <div id="game">
+const acciones={
+ tab:v=>tab=v,
+ gen:v=>S.gen=v,
+ tema:v=>S.tema=v,
+ crear(){
+  if(S.proyecto)return;
+  if(S.juegos.length>=NIVELES[S.nivel][2])return aviso("Sin espacio: borra un juego o mejora el estudio");
+  const nombre=($("nombre").value.trim()||S.gen+" de "+S.tema).slice(0,30);
+  if(!pagar(500))return;
+  S.proyecto={nombre,gen:S.gen,tema:S.tema,avance:0};
+ },
+ programar(){if(S.proyecto)avanzar(4)},
+ actualizar(id){
+  const j=S.juegos.find(x=>x.id==id);if(!pagar(800))return;
+  j.calidad=Math.min(100,j.calidad+8);j.jugadores+=20+j.calidad+S.fans*.05;aviso("¡Actualización publicada!");
+ },
+ borrar(id){if(confirm("¿Borrar este juego?"))S.juegos=S.juegos.filter(x=>x.id!=id)},
+ video(){
+  if(S.video>0)return;
+  const vistas=Math.round(100+Math.random()*400+S.subs*.8),nuevos=Math.round(vistas*.12);
+  S.subs+=nuevos;S.fans+=Math.round(nuevos*.3);S.video=15;
+  S.juegos.forEach(j=>j.jugadores+=vistas*.03);
+  aviso(`${fmt(vistas)} vistas, +${fmt(nuevos)} suscriptores`);
+ },
+ contratar(n){const p=EQUIPO.find(x=>x[0]==n);if(!tiene(n)&&pagar(p[2]))S.equipo.push(n)},
+ mejorar(){const s=NIVELES[S.nivel+1];if(s&&pagar(s[1]))S.nivel++},
+ reiniciar(){if(confirm("¿Empezar de cero?"))S=nuevo()}
+};
 
-    <div id="loading">
-      <h1>NOVA CITY</h1>
-      <p>Construye tu propia metrópolis costera</p>
-      <span>PREPARANDO LA CIUDAD...</span>
-    </div>
+function avanzar(n){
+ const p=S.proyecto;p.avance+=n;
+ if(p.avance<100)return;
+ const hot=p.gen==S.tendencia;
+ const calidad=Math.min(100,Math.round(40+Math.random()*40+S.nivel*5+(tiene("Leo")?10:0)));
+ const jugadores=(calidad*2+S.fans*.2)*(hot?2:1)*(tiene("Mía")?1.5:1);
+ S.juegos.unshift({id:S.id++,nombre:p.nombre,gen:p.gen,tema:p.tema,calidad,jugadores,ganado:0});
+ S.proyecto=null;aviso(`¡Lanzado! Calidad ${calidad}%${hot?" 🔥 ¡En tendencia!":""}`);
+}
 
-    <div class="top-bar">
-      <div class="logo">NOVA CITY <span>SIMULADOR URBANO</span></div>
+const boton=(a,v,texto,cls="",off=false)=>`<button data-a="${a}" data-v="${v}" class="${cls}" ${off?"disabled":""}>${texto}</button>`;
+const vistas={
+ crear(){
+  const p=S.proyecto;
+  if(p)return`<div class="card"><h2>Creando: ${esc(p.nombre)}</h2><div class="bar"><i style="width:${Math.min(100,p.avance)}%"></i></div>${boton("programar","","⌨️ Programar","main")}<p class="muted">Toca para ir más rápido.</p></div>`;
+  return`<div class="card"><p class="hot">🔥 Tendencia: ${S.tendencia} (cambia en ${S.reloj}s)</p><h2>Género</h2><div class="grid">${Object.entries(GENEROS).map(([g,i])=>boton("gen",g,`<span>${i}</span>${g}`,S.gen==g?"on":"")).join("")}</div><h2>Tema</h2><div class="grid">${TEMAS.map(t=>boton("tema",t,t,S.tema==t?"on":"")).join("")}</div><input id="nombre" maxlength="30" placeholder="Nombre de tu juego" aria-label="Nombre de tu juego">${boton("crear","","Crear juego ($500)","main")}</div>`;
+ },
+ juegos(){
+  return S.juegos.map(j=>`<div class="card"><div class="row"><h2>${GENEROS[j.gen]} ${esc(j.nombre)}</h2><b class="${j.jugadores<1?"hot":""}">${j.jugadores<1?"MUERTO":"EN VIVO"}</b></div><p>${fmt(j.jugadores)} jugando · Calidad ${j.calidad}% · Ganado $${fmt(j.ganado)}</p><p class="muted">${j.gen} · ${j.tema}</p><div class="row">${boton("actualizar",j.id,"Actualizar ($800)","main")}${boton("borrar",j.id,"Borrar")}</div></div>`).join("")||`<div class="card">Aún no has lanzado juegos.</div>`;
+ },
+ canal(){return`<div class="card"><h2>📺 Tu canal</h2><p>${fmt(S.subs)} suscriptores</p><br>${boton("video","",S.video>0?`Editando... ${S.video}s`:"Publicar video","main",S.video>0)}<p class="muted">Los videos atraen fans y jugadores.</p></div>`},
+ estudio(){
+  const s=NIVELES[S.nivel+1];
+  return`<div class="card"><h2>🏠 ${NIVELES[S.nivel][0]}</h2><p>Espacio para ${NIVELES[S.nivel][2]} juegos</p><br>${s?boton("mejorar","",`Mudarse a ${s[0]} ($${fmt(s[1])})`,"main"):"¡Nivel máximo!"}</div>`+
+  EQUIPO.map(([n,r,c,d])=>`<div class="card row"><div><b>${n}</b> · ${r}<p class="muted">${d}</p></div>${boton("contratar",n,tiene(n)?"Contratado":"$"+fmt(c),"",tiene(n))}</div>`).join("")+boton("reiniciar","","Reiniciar partida");
+ }
+};
 
-      <div class="stats">
-        <div class="stat"><span>CRÉDITOS</span><strong>◈ 10,000</strong></div>
-        <div class="stat"><span>POBLACIÓN</span><strong>♙ 120</strong></div>
-        <div class="stat"><span>NIVEL</span><strong>01</strong></div>
-        <div class="stat experience"><span>EXPERIENCIA</span><strong>0 / 500</strong><i><b></b></i></div>
-      </div>
-    </div>
+function pintar(){
+ const ingreso=S.juegos.reduce((a,j)=>a+j.jugadores*.08,0);
+ $("stats").innerHTML=[["💵 Dinero","$"+fmt(S.dinero)],["❤️ Fans",fmt(S.fans)],["🎮 En vivo",vivos()],["📈 Por seg.","$"+fmt(ingreso)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("");
+ $("nav").innerHTML=[["crear","Crear"],["juegos","Mis juegos"],["canal","Canal"],["estudio","Estudio"]].map(([v,t])=>boton("tab",v,t,tab==v?"on":"")).join("");
+ const viejo=$("nombre"),texto=viejo?viejo.value:"",foco=viejo&&document.activeElement===viejo;
+ $("app").innerHTML=vistas[tab]();
+ if($("nombre")){$("nombre").value=texto;if(foco)$("nombre").focus()}
+}
+function guardar(){try{localStorage.setItem("pixelGaraje",JSON.stringify(S))}catch(e){}}
 
-    <div class="bottom-menu">
-      <button class="menu-button" type="button"><span>⌂</span>Construir</button>
-      <button class="menu-button" type="button"><span>╱</span>Carreteras</button>
-      <button class="menu-button" type="button"><span>▦</span>Comercio</button>
-      <button class="menu-button" type="button"><span>◎</span>Global</button>
-    </div>
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ acciones[b.dataset.a](b.dataset.v);guardar();pintar();
+});
 
-    <aside class="camera-panel" aria-label="Controles de cámara">
-      <div class="panel-title">CÁMARA <span>LIBRE</span></div>
-      <button class="camera-button" id="center-camera" type="button" aria-label="Centrar cámara">
-        <span>⌖</span><small>Centrar</small>
-      </button>
-      <div class="rotate-controls">
-        <button class="camera-button" id="rotate-left" type="button" aria-label="Girar a la izquierda">↶</button>
-        <button class="camera-button" id="rotate-right" type="button" aria-label="Girar a la derecha">↷</button>
-      </div>
-      <button class="camera-button orientation-button" id="landscape-button" type="button">
-        <span>▱</span><small>Pantalla horizontal</small>
-      </button>
-    </aside>
-
-    <div class="orientation-notice" id="orientation-notice" role="status" aria-live="polite">
-      <div class="orientation-card">
-        <div class="orientation-icon">▱</div>
-        <strong>Gira tu dispositivo</strong>
-        <span>NOVA CITY se disfruta en horizontal</span>
-        <button id="orientation-notice-button" type="button">Usar pantalla horizontal</button>
-      </div>
-    </div>
-
-  </div>
-
-  <script type="module" src="./main.js"></script>
-
+setInterval(()=>{
+ S.juegos.forEach(j=>{
+  const g=j.jugadores*.08;S.dinero+=g;j.ganado+=g;
+  if(j.jugadores>0)S.fans+=Math.floor(j.jugadores/200+Math.random()*.5);
+  j.jugadores*=.985-(100-j.calidad)*.0001;if(j.jugadores<1)j.jugadores=0;
+ });
+ if(S.video>0)S.video--;
+ if(--S.reloj<=0){S.reloj=120;const l=Object.keys(GENEROS).filter(g=>g!=S.tendencia);S.tendencia=l[Math.floor(Math.random()*l.length)]}
+ if(S.proyecto)avanzar(tiene("Ana")?8:4);
+ // Si te quedas sin dinero y sin ingresos, recibes un préstamo de rescate
+ if(!S.proyecto&&!vivos()&&S.dinero<500){S.dinero=500;aviso("Préstamo de rescate: $500")}
+ guardar();
+ // No redibujar mientras se escribe el nombre
+ if(document.activeElement!==$("nombre"))pintar();
+},1000);
+pintar();
+</script>
 </body>
 </html>
