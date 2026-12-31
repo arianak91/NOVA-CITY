@@ -1,142 +1,439 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Píxel Garaje - Simulador de estudio</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotify Stream Race Simulator</title>
 <style>
-:root{--bg:#f4ecdc;--card:#fffaf0;--ink:#23303a;--muted:#6d7479;--accent:#0f766e;--hot:#c2410c}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:12px;max-width:760px;margin:auto}
-h1{font-size:1.4rem}h2{font-size:1.05rem;margin-bottom:8px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-.stats div,.card{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
-.stats div{padding:6px;text-align:center;font-size:.75rem}.stats b{display:block;font-size:1.05rem}
-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
-button{font:inherit;font-weight:700;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
-button.on,button.main{background:var(--accent);color:#fff}
-button:disabled{opacity:.4;cursor:default}
-.card{padding:12px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-bottom:10px}
-.grid button span{display:block;font-size:1.8rem}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.muted{color:var(--muted);font-size:.85rem}.hot{color:var(--hot);font-weight:700}
-.bar{height:14px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:var(--accent)}
-input{font:inherit;width:100%;padding:8px;border:2px solid var(--ink);border-radius:8px;margin-bottom:10px}
-#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;display:none;width:90%;max-width:420px;text-align:center}
+  :root {
+    --bg-dark: #090a0f;
+    --card-bg: #12141d;
+    --spotify-green: #1DB954;
+    --spotify-bright: #1ed760;
+    --text-main: #ffffff;
+    --text-muted: #9ca3af;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #161b29 0%, var(--bg-dark) 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Header & Controls */
+  .header {
+    width: 100%;
+    max-width: 950px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(18, 20, 29, 0.85);
+    backdrop-filter: blur(12px);
+    padding: 18px 25px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    margin-bottom: 20px;
+    gap: 15px;
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .spotify-logo {
+    width: 36px;
+    height: 36px;
+    fill: var(--spotify-green);
+    filter: drop-shadow(0 0 8px rgba(29, 185, 84, 0.5));
+  }
+
+  .title-area h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .date-display {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--spotify-bright);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 15px rgba(29, 185, 84, 0.4);
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  button {
+    background: #232738;
+    color: white;
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  button:hover {
+    background: #2f354b;
+    transform: translateY(-1px);
+  }
+
+  button.primary {
+    background: var(--spotify-green);
+    color: #000;
+    border: none;
+    box-shadow: 0 0 15px rgba(29, 185, 84, 0.4);
+  }
+
+  button.primary:hover {
+    background: var(--spotify-bright);
+  }
+
+  /* Race Track Container */
+  .race-container {
+    width: 100%;
+    max-width: 950px;
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 25px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    position: relative;
+  }
+
+  .track {
+    position: relative;
+    width: 100%;
+    height: 675px; /* 15 artists * 45px */
+  }
+
+  /* Individual Artist Row */
+  .artist-row {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    will-change: transform;
+  }
+
+  .rank {
+    width: 32px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .rank.top-1 { color: #FFD700; font-size: 1.1rem; text-shadow: 0 0 10px rgba(255, 215, 0, 0.6); }
+  .rank.top-2 { color: #E0E0E0; font-size: 1.05rem; }
+  .rank.top-3 { color: #CD7F32; font-size: 1.05rem; }
+
+  .artist-info {
+    width: 165px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 10px;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+
+  .name {
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar-wrapper {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    position: relative;
+  }
+
+  .bar {
+    height: 28px;
+    border-radius: 0 14px 14px 0;
+    transition: width 0.25s linear;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+    min-width: 6px;
+  }
+
+  /* Shimmer light effect inside bars */
+  .bar::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    animation: shimmer 2.5s infinite;
+  }
+
+  @keyframes shimmer {
+    100% { left: 200%; }
+  }
+
+  /* Boost animation when an artist drops an album/hit */
+  .artist-row.viral .bar {
+    filter: brightness(1.3);
+    box-shadow: 0 0 20px currentColor;
+  }
+
+  .viral-badge {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.65rem;
+    font-weight: 900;
+    background: rgba(0,0,0,0.55);
+    padding: 2px 6px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .artist-row.viral .viral-badge {
+    opacity: 1;
+  }
+
+  .streams-count {
+    margin-left: 12px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: #e5e7eb;
+    white-space: nowrap;
+  }
+
+  .event-ticker {
+    margin-top: 15px;
+    padding: 10px 16px;
+    background: rgba(29, 185, 84, 0.1);
+    border-left: 4px solid var(--spotify-green);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #d1fae5;
+    display: flex;
+    justify-content: space-between;
+  }
 </style>
 </head>
 <body>
-<h1>🕹️ Píxel Garaje</h1>
-<div class="stats" id="stats"></div>
-<nav id="nav"></nav>
-<main id="app"></main>
-<div id="msg" role="status"></div>
+
+  <div class="header">
+    <div class="title-area">
+      <svg class="spotify-logo" viewBox="0 0 24 24">
+        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+      </svg>
+      <div>
+        <h1>Spotify Global Streams Race</h1>
+        <small style="color: var(--text-muted);">Simulación en tiempo real (Miles de millones)</small>
+      </div>
+    </div>
+
+    <div class="date-display" id="dateDisplay">Ene 2018</div>
+
+    <div class="controls">
+      <button class="primary" id="toggleBtn">⏸ Pausar</button>
+      <button id="speedBtn">⚡ Velocidad: 1x</button>
+      <button id="resetBtn">🔄 Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="race-container">
+    <div class="track" id="track"></div>
+    <div class="event-ticker">
+      <span id="tickerText">🔥 Iniciando carrera global de streaming...</span>
+      <span style="color: var(--text-muted);">Top 15 de 20 artistas</span>
+    </div>
+  </div>
+
 <script>
-const GENEROS={"Plataformas":"🧗","Terror":"👻","Carreras":"🏎️","Cocina":"🍳","Pesca":"🎣","Granja":"🚜","Puzle":"🧩","Aventura":"🗺️"};
-const TEMAS=["Espacio","Escuela","Piratas","Dinosaurios","Robots","Magia"];
-const EQUIPO=[["Ana","Programadora",1500,"Desarrollo más rápido"],["Leo","Artista",3000,"+10 de calidad"],["Mía","Publicista",5000,"+50% de jugadores"]];
-const NIVELES=[["Garaje",0,2],["Oficina",10000,4],["Torre",60000,8]];
-const nuevo=()=>({dinero:1000,fans:0,subs:0,nivel:0,equipo:[],juegos:[],proyecto:null,gen:"Plataformas",tema:"Espacio",tendencia:"Terror",reloj:120,video:0,id:1});
-let S=nuevo(),tab="crear";
-try{S=Object.assign(S,JSON.parse(localStorage.getItem("pixelGaraje")))}catch(e){}
-const $=id=>document.getElementById(id);
-const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":Math.floor(n);
-const tiene=n=>S.equipo.includes(n);
-const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let tm;function aviso(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(tm);tm=setTimeout(()=>$("msg").style.display="none",2800)}
-function pagar(c){if(S.dinero<c){aviso("No te alcanza el dinero");return false}S.dinero-=c;return true}
-const vivos=()=>S.juegos.filter(j=>j.jugadores>=1).length;
-
-const acciones={
- tab:v=>tab=v,
- gen:v=>S.gen=v,
- tema:v=>S.tema=v,
- crear(){
-  if(S.proyecto)return;
-  if(S.juegos.length>=NIVELES[S.nivel][2])return aviso("Sin espacio: borra un juego o mejora el estudio");
-  const nombre=($("nombre").value.trim()||S.gen+" de "+S.tema).slice(0,30);
-  if(!pagar(500))return;
-  S.proyecto={nombre,gen:S.gen,tema:S.tema,avance:0};
- },
- programar(){if(S.proyecto)avanzar(4)},
- actualizar(id){
-  const j=S.juegos.find(x=>x.id==id);if(!pagar(800))return;
-  j.calidad=Math.min(100,j.calidad+8);j.jugadores+=20+j.calidad+S.fans*.05;aviso("¡Actualización publicada!");
- },
- borrar(id){if(confirm("¿Borrar este juego?"))S.juegos=S.juegos.filter(x=>x.id!=id)},
- video(){
-  if(S.video>0)return;
-  const vistas=Math.round(100+Math.random()*400+S.subs*.8),nuevos=Math.round(vistas*.12);
-  S.subs+=nuevos;S.fans+=Math.round(nuevos*.3);S.video=15;
-  S.juegos.forEach(j=>j.jugadores+=vistas*.03);
-  aviso(`${fmt(vistas)} vistas, +${fmt(nuevos)} suscriptores`);
- },
- contratar(n){const p=EQUIPO.find(x=>x[0]==n);if(!tiene(n)&&pagar(p[2]))S.equipo.push(n)},
- mejorar(){const s=NIVELES[S.nivel+1];if(s&&pagar(s[1]))S.nivel++},
- reiniciar(){if(confirm("¿Empezar de cero?"))S=nuevo()}
+  const artistsData = [
+    { id: 1, name: "Bad Bunny", initials: "BB", color: "linear-gradient(90deg, #ff0055, #ff5e00)", base: 4.5, growth: 0.95, peakYear: 2022 },
+    { id: 2, name: "Taylor Swift", initials: "TS", color: "linear-gradient(90deg, #7928ca, #ff0080)", base: 6.2, growth: 0.98, peakYear: 2023 },
+    { id: 3, name: "Drake", initials: "DR", color: "linear-gradient(90deg, #f59e0b, #d97706)", base: 11.0, growth: 0.85, peakYear: 2018 },
+    { id: 4, name: "The Weeknd", initials: "TW", color: "linear-gradient(90deg, #dc2626, #991b1b)", base: 6.8, growth: 0.92, peakYear: 2020 },
+    { id: 5, name: "Peso Pluma", initials: "PP", color: "linear-gradient(90deg, #10b981, #059669)", base: 0.2, growth: 1.05, peakYear: 2023 },
+    { id: 6, name: "Feid", initials: "FE", color: "linear-gradient(90deg, #1DB954, #84cc16)", base: 0.4, growth: 0.96, peakYear: 2024 },
+    { id: 7, name: "Karol G", initials: "KG", color: "linear-gradient(90deg, #ec4899, #f472b6)", base: 1.8, growth: 0.88, peakYear: 2023 },
+    { id: 8, name: "Ed Sheeran", initials: "ES", color: "linear-gradient(90deg, #0284c7, #38bdf8)", base: 10.5, growth: 0.72, peakYear: 2019 },
+    { id: 9, name: "Ariana Grande", initials: "AG", color: "linear-gradient(90deg, #a855f7, #d8b4fe)", base: 6.5, growth: 0.80, peakYear: 2019 },
+    { id: 10, name: "Justin Bieber", initials: "JB", color: "linear-gradient(90deg, #eab308, #fde047)", base: 9.2, growth: 0.78, peakYear: 2021 },
+    { id: 11, name: "BTS", initials: "BT", color: "linear-gradient(90deg, #6366f1, #818cf8)", base: 3.1, growth: 0.89, peakYear: 2021 },
+    { id: 12, name: "Rauw Alejandro", initials: "RA", color: "linear-gradient(90deg, #06b6d4, #22d3ee)", base: 0.9, growth: 0.86, peakYear: 2022 },
+    { id: 13, name: "Post Malone", initials: "PM", color: "linear-gradient(90deg, #f97316, #fb923c)", base: 7.4, growth: 0.76, peakYear: 2019 },
+    { id: 14, name: "Billie Eilish", initials: "BE", color: "linear-gradient(90deg, #65a30d, #a3e635)", base: 2.2, growth: 0.90, peakYear: 2024 },
+    { id: 15, name: "J Balvin", initials: "JB", color: "linear-gradient(90deg, #e11d48, #fb7185)", base: 6.4, growth: 0.68, peakYear: 2019 },
+    { id: 16, name: "Travis Scott", initials: "TS", color: "linear-gradient(90deg, #854d0e, #ca8a04)", base: 4.8, growth: 0.84, peakYear: 2023 },
+    { id: 17, name: "Dua Lipa", initials: "DL", color: "linear-gradient(90deg, #db2777, #f43f5e)", base: 3.4, growth: 0.81, peakYear: 2020 },
+    { id: 18, name: "Sabrina Carpenter", initials: "SC", color: "linear-gradient(90deg, #3b82f6, #93c5fd)", base: 0.5, growth: 1.08, peakYear: 2024 },
+    { id: 19, name: "Eminem", initials: "EM", color: "linear-gradient(90deg, #475569, #94a3b8)", base: 8.8, growth: 0.70, peakYear: 2020 },
+{ id: 20, name: "Coldplay", initials: "CP", color: "linear-gradient(90deg, #0d9488, #2dd4bf)", base: 7.9, growth: 0.71, peakYear: 2022 }
+];
+const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const track = document.getElementById("track");
+const dateDisplay = document.getElementById("dateDisplay");
+const tickerText = document.getElementById("tickerText");
+const toggleBtn = document.getElementById("toggleBtn");
+const speedBtn = document.getElementById("speedBtn");
+const resetBtn = document.getElementById("resetBtn");
+let artists = [];
+let tickCount = 0;
+let isRunning = true;
+let speedMultiplier = 1;
+let intervalId = null;
+const ROW_HEIGHT = 45;
+const VISIBLE_COUNT = 15;
+function init() {
+track.innerHTML = "";
+tickCount = 0;
+artists = artistsData.map(a => {
+const row = document.createElement("div");
+row.className = "artist-row";
+row.innerHTML = <div class="rank">1</div> <div class="artist-info"> <div class="avatar" style="background: ${a.color}">${a.initials}</div> <div class="name">${a.name}</div> </div> <div class="bar-wrapper"> <div class="bar" style="background: ${a.color}; width: 10%;"> <span class="viral-badge">🔥 VIRAL HIT</span> </div> <div class="streams-count">0.00 B</div> </div>;
+track.appendChild(row);
+return {
+...a,
+streams: a.base,
+viralTicks: 0,
+el: row,
+rankEl: row.querySelector(".rank"),
+barEl: row.querySelector(".bar"),
+countEl: row.querySelector(".streams-count")
 };
-
-function avanzar(n){
- const p=S.proyecto;p.avance+=n;
- if(p.avance<100)return;
- const hot=p.gen==S.tendencia;
- const calidad=Math.min(100,Math.round(40+Math.random()*40+S.nivel*5+(tiene("Leo")?10:0)));
- const jugadores=(calidad*2+S.fans*.2)*(hot?2:1)*(tiene("Mía")?1.5:1);
- S.juegos.unshift({id:S.id++,nombre:p.nombre,gen:p.gen,tema:p.tema,calidad,jugadores,ganado:0});
- S.proyecto=null;aviso(`¡Lanzado! Calidad ${calidad}%${hot?" 🔥 ¡En tendencia!":""}`);
-}
-
-const boton=(a,v,texto,cls="",off=false)=>`<button data-a="${a}" data-v="${v}" class="${cls}" ${off?"disabled":""}>${texto}</button>`;
-const vistas={
- crear(){
-  const p=S.proyecto;
-  if(p)return`<div class="card"><h2>Creando: ${esc(p.nombre)}</h2><div class="bar"><i style="width:${Math.min(100,p.avance)}%"></i></div>${boton("programar","","⌨️ Programar","main")}<p class="muted">Toca para ir más rápido.</p></div>`;
-  return`<div class="card"><p class="hot">🔥 Tendencia: ${S.tendencia} (cambia en ${S.reloj}s)</p><h2>Género</h2><div class="grid">${Object.entries(GENEROS).map(([g,i])=>boton("gen",g,`<span>${i}</span>${g}`,S.gen==g?"on":"")).join("")}</div><h2>Tema</h2><div class="grid">${TEMAS.map(t=>boton("tema",t,t,S.tema==t?"on":"")).join("")}</div><input id="nombre" maxlength="30" placeholder="Nombre de tu juego" aria-label="Nombre de tu juego">${boton("crear","","Crear juego ($500)","main")}</div>`;
- },
- juegos(){
-  return S.juegos.map(j=>`<div class="card"><div class="row"><h2>${GENEROS[j.gen]} ${esc(j.nombre)}</h2><b class="${j.jugadores<1?"hot":""}">${j.jugadores<1?"MUERTO":"EN VIVO"}</b></div><p>${fmt(j.jugadores)} jugando · Calidad ${j.calidad}% · Ganado $${fmt(j.ganado)}</p><p class="muted">${j.gen} · ${j.tema}</p><div class="row">${boton("actualizar",j.id,"Actualizar ($800)","main")}${boton("borrar",j.id,"Borrar")}</div></div>`).join("")||`<div class="card">Aún no has lanzado juegos.</div>`;
- },
- canal(){return`<div class="card"><h2>📺 Tu canal</h2><p>${fmt(S.subs)} suscriptores</p><br>${boton("video","",S.video>0?`Editando... ${S.video}s`:"Publicar video","main",S.video>0)}<p class="muted">Los videos atraen fans y jugadores.</p></div>`},
- estudio(){
-  const s=NIVELES[S.nivel+1];
-  return`<div class="card"><h2>🏠 ${NIVELES[S.nivel][0]}</h2><p>Espacio para ${NIVELES[S.nivel][2]} juegos</p><br>${s?boton("mejorar","",`Mudarse a ${s[0]} ($${fmt(s[1])})`,"main"):"¡Nivel máximo!"}</div>`+
-  EQUIPO.map(([n,r,c,d])=>`<div class="card row"><div><b>${n}</b> · ${r}<p class="muted">${d}</p></div>${boton("contratar",n,tiene(n)?"Contratado":"$"+fmt(c),"",tiene(n))}</div>`).join("")+boton("reiniciar","","Reiniciar partida");
- }
-};
-
-function pintar(){
- const ingreso=S.juegos.reduce((a,j)=>a+j.jugadores*.08,0);
- $("stats").innerHTML=[["💵 Dinero","$"+fmt(S.dinero)],["❤️ Fans",fmt(S.fans)],["🎮 En vivo",vivos()],["📈 Por seg.","$"+fmt(ingreso)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("");
- $("nav").innerHTML=[["crear","Crear"],["juegos","Mis juegos"],["canal","Canal"],["estudio","Estudio"]].map(([v,t])=>boton("tab",v,t,tab==v?"on":"")).join("");
- const viejo=$("nombre"),texto=viejo?viejo.value:"",foco=viejo&&document.activeElement===viejo;
- $("app").innerHTML=vistas[tab]();
- if($("nombre")){$("nombre").value=texto;if(foco)$("nombre").focus()}
-}
-function guardar(){try{localStorage.setItem("pixelGaraje",JSON.stringify(S))}catch(e){}}
-
-document.addEventListener("click",e=>{
- const b=e.target.closest("button[data-a]");if(!b)return;
- acciones[b.dataset.a](b.dataset.v);guardar();pintar();
 });
-
-setInterval(()=>{
- S.juegos.forEach(j=>{
-  const g=j.jugadores*.08;S.dinero+=g;j.ganado+=g;
-  if(j.jugadores>0)S.fans+=Math.floor(j.jugadores/200+Math.random()*.5);
-  j.jugadores*=.985-(100-j.calidad)*.0001;if(j.jugadores<1)j.jugadores=0;
- });
- if(S.video>0)S.video--;
- if(--S.reloj<=0){S.reloj=120;const l=Object.keys(GENEROS).filter(g=>g!=S.tendencia);S.tendencia=l[Math.floor(Math.random()*l.length)]}
- if(S.proyecto)avanzar(tiene("Ana")?8:4);
- // Si te quedas sin dinero y sin ingresos, recibes un préstamo de rescate
- if(!S.proyecto&&!vivos()&&S.dinero<500){S.dinero=500;aviso("Préstamo de rescate: $500")}
- guardar();
- // No redibujar mientras se escribe el nombre
- if(document.activeElement!==$("nombre"))pintar();
-},1000);
-pintar();
-</script>
-</body>
-</html>
+updateSimulation(false);
+}
+function updateSimulation(advance = true) {
+const currentYear = 2018 + Math.floor(tickCount / 24);
+const currentMonth = months[Math.floor((tickCount % 24) / 2)];
+dateDisplay.textContent = ${currentMonth} ${currentYear};
+if (advance) {
+tickCount++;
+// Random viral album/song drop event
+if (Math.random() < 0.14) {
+const lucky = artists[Math.floor(Math.random() * artists.length)];
+lucky.viralTicks = 10;
+tickerText.textContent = 🚀 ¡${lucky.name} lanzó un nuevo álbum viral y dispara sus streams!;
+}
+artists.forEach(a => {
+// Era boost if close to artist's peak year
+const yearDiff = Math.abs(currentYear - a.peakYear);
+const eraMultiplier = yearDiff === 0 ? 1.55 : (yearDiff === 1 ? 1.25 : 0.9);
+const viralBoost = a.viralTicks > 0 ? 1.85 : 1.0;
+if (a.viralTicks > 0) {
+a.viralTicks--;
+a.el.classList.add("viral");
+} else {
+a.el.classList.remove("viral");
+}
+const increment = (a.growth * eraMultiplier * viralBoost * (0.28 + Math.random() * 0.25));
+a.streams += increment;
+});
+}
+// Sort descending by streams
+const sorted = [...artists].sort((a, b) => b.streams - a.streams);
+const maxStreams = sorted[0].streams;
+sorted.forEach((artist, index) => {
+// Smooth vertical position (Y-axis)
+artist.el.style.transform = translateY(${index * ROW_HEIGHT}px);
+// Hide outside Top 15 smoothly
+if (index < VISIBLE_COUNT) {
+artist.el.style.opacity = "1";
+artist.el.style.pointerEvents = "auto";
+} else {
+artist.el.style.opacity = "0";
+artist.el.style.pointerEvents = "none";
+}
+// Update Rank & Medals
+const rankNum = index + 1;
+artist.rankEl.className = "rank";
+if (rankNum === 1) {
+artist.rankEl.textContent = "👑";
+artist.rankEl.classList.add("top-1");
+} else if (rankNum === 2) {
+artist.rankEl.textContent = "🥈";
+artist.rankEl.classList.add("top-2");
+} else if (rankNum === 3) {
+artist.rankEl.textContent = "🥉";
+artist.rankEl.classList.add("top-3");
+} else {
+artist.rankEl.textContent = rankNum;
+}
+// Bar width relative to #1 artist (max 76% so number label always fits)
+const widthPercent = Math.max(4, (artist.streams / maxStreams) * 76);
+artist.barEl.style.width = ${widthPercent}%;
+// Format number
+artist.countEl.textContent = ${artist.streams.toFixed(2)} B;
+});
+}
+function startLoop() {
+clearInterval(intervalId);
+intervalId = setInterval(() => {
+if (isRunning) updateSimulation(true);
+}, 320 / speedMultiplier);
+}
+toggleBtn.addEventListener("click", () => {
+isRunning = !isRunning;
+toggleBtn.textContent = isRunning ? "⏸ Pausar" : "▶ Reanudar";
+toggleBtn.classList.toggle("primary", isRunning);
+});
+speedBtn.addEventListener("click", () => {
+speedMultiplier = speedMultiplier === 1 ? 2 : (speedMultiplier === 2 ? 4 : 1);
+speedBtn.textContent = ⚡ Velocidad: ${speedMultiplier}x;
+startLoop();
+});
+resetBtn.addEventListener("click", () => {
+init();
+});
+init();
+startLoop();
